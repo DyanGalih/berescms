@@ -282,6 +282,11 @@ return [
 
         // 'Illuminate\Html\HtmlServiceProvider', // Example
 
+        Inertia\ServiceProvider::class,
+        Laravel\Sanctum\SanctumServiceProvider::class,
+        Spatie\LaravelData\LaravelDataServiceProvider::class,
+        Spatie\Permission\PermissionServiceProvider::class,
+
         System\ServiceProvider::class,
     ]),
 

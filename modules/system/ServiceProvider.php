@@ -6,10 +6,12 @@ use Backend\Facades\BackendAuth;
 use Backend\Facades\BackendMenu;
 use Backend\Models\UserRole;
 use DateInterval;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Vite as LaravelVite;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use System\Classes\CombineAssets;
@@ -109,6 +111,13 @@ class ServiceProvider extends ModuleServiceProvider
          */
         if (!in_array(strtolower(Config::get('session.same_site')), ['lax', 'strict', 'none'])) {
             Config::set('session.same_site', 'Lax');
+        }
+
+        $routes = Route::getRoutes();
+        $routes->refreshNameLookups();
+
+        if ($csrfCookieRoute = $routes->getByName('sanctum.csrf-cookie')) {
+            $csrfCookieRoute->middleware(ValidateCsrfToken::class);
         }
 
         Paginator::useBootstrapThree();
