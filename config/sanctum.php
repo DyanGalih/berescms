@@ -78,9 +78,11 @@ return [
     */
 
     'middleware' => [
-        // ponytail: the read-only winter-backend guard cannot cycle sessions, so a
-        // password change does not invalidate other browser sessions. Upgrade to a
-        // session-cycling guard before that matters for a multi-session deployment.
+        // ponytail: password changes already end prior backend sessions — Storm's
+        // User::setPasswordAttribute nulls persist_code and Manager::check() rejects
+        // stale codes (proven by BackendAuthSessionInvalidationTest). This stays null
+        // because Laravel's session middleware could not log out the read-only
+        // winter-backend bridge; the persist-code rotation owns invalidation.
         'authenticate_session' => null,
         'encrypt_cookies' => EncryptCookies::class,
         'validate_csrf_token' => ValidateCsrfToken::class,
