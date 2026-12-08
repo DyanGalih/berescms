@@ -17,7 +17,7 @@ use Winter\Storm\Support\Str;
  *
  * @package winter\wn-system-module
  */
-class WinterTest extends Command
+class WinterTestRunner extends Command
 {
     /**
      * @var string|null The default command name for lazy loading.
