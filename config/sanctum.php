@@ -78,8 +78,9 @@ return [
     */
 
     'middleware' => [
-        // ponytail: Defer password-hash session validation until auth-permissions-sanctum
-        // supplies a Laravel session guard; re-enable it with that guard.
+        // ponytail: the read-only winter-backend guard cannot cycle sessions, so a
+        // password change does not invalidate other browser sessions. Upgrade to a
+        // session-cycling guard before that matters for a multi-session deployment.
         'authenticate_session' => null,
         'encrypt_cookies' => EncryptCookies::class,
         'validate_csrf_token' => ValidateCsrfToken::class,
