@@ -36,16 +36,15 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         /** @var \Illuminate\Contracts\Auth\Authenticatable|null $user */
-        $guard = config('auth.defaults.guard');
-        $user = is_string($guard) && config("auth.guards.{$guard}")
-            ? $request->user($guard)
-            : null;
+        $user = $request->user();
 
         return array_merge(parent::share($request), [
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->getAuthIdentifier(),
-                    'name' => method_exists($user, 'getAttribute') ? $user->getAttribute('name') : null,
+                    'name' => method_exists($user, 'getAttribute')
+                        ? ($user->getAttribute('name') ?? $user->getAttribute('full_name'))
+                        : null,
                     'email' => method_exists($user, 'getAttribute') ? $user->getAttribute('email') : null,
                 ] : null,
             ],

@@ -287,6 +287,8 @@ return [
         Spatie\LaravelData\LaravelDataServiceProvider::class,
         Spatie\Permission\PermissionServiceProvider::class,
 
+        App\Providers\BackendAuthServiceProvider::class,
+
         System\ServiceProvider::class,
     ]),
 

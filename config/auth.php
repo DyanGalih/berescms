@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'defaults' => [
+        'guard' => 'web',
+    ],
+
+    'guards' => [
+        'web' => [
+            'driver' => 'winter-backend',
+        ],
+    ],
+
     'throttle' => [
 
         /*
