@@ -43,7 +43,8 @@ All changes in this repository must comply with the governing project constituti
 - **Core Modules**: Core modules live in `modules/{system,backend,cms,storm}`. Note that the **Storm** library is absorbed directly into `modules/storm/` as a core monorepo module (declared in root `composer.json` via PSR-4 autoloading).
 - **Fork & Upstream Policy**: BeresCMS diverges where its roadmap requires. Every intentional divergence from upstream Winter core must be recorded in the divergence log. BeresCMS must not publish to or depend on external Winter CMS infrastructure (e.g. subsplit workflows, Winter meta manifest, or external update servers).
 - **Ponytail Core Contract**: Apply pragmatic, minimally invasive diffs. Avoid speculative abstractions, unnecessary refactoring, or introducing repository layers when direct ORM usage with Winter/Storm model base suffices.
-- **Non-Destructive Operations**: Canonical rule in `openspec/security.md` (Data and Secret Handling).
+- **Non-Destructive Operations**: Canonical rule in the governance repository
+  (`github.com/DyanGalih/berescms-spec`, `openspec/security.md` → Data and Secret Handling).
 
 ---
 
@@ -52,7 +53,8 @@ All changes in this repository must comply with the governing project constituti
 - **Server-Side Execution Permissions**: CMS page, layout, and partial code sections execute server-side PHP. Treat editing permissions as code-execution privilege, restrict to trusted administrators, and ensure `cms.enableSafeMode` is enabled in production.
 - **Twig Sandbox**: Preserve `system/twig/SecurityPolicy.php`; never weaken blocked methods or permit raw SQL execution from templates.
 - **Production Configuration Defaults**: Ensure production environments run with `APP_DEBUG=false`, secure session cookies, CSRF protection enabled, and a persistent queue driver.
-- **SQL & Input Handling**: Canonical rules in `openspec/security.md` (Data and Secret Handling).
+- **SQL & Input Handling**: Canonical rules in the governance repository
+  (`github.com/DyanGalih/berescms-spec`, `openspec/security.md` → Data and Secret Handling).
 - **Dependency Life Cycle**: Never add dependencies or ignore security advisories without recorded governance approval.
 
 ---
