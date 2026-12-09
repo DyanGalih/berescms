@@ -321,7 +321,7 @@ class ServiceProvider extends ModuleServiceProvider
         $this->registerConsoleCommand('create.factory', \System\Console\CreateFactory::class);
         $this->registerConsoleCommand('create.plugin', \System\Console\CreatePlugin::class);
         $this->registerConsoleCommand('create.settings', \System\Console\CreateSettings::class);
-        $this->registerConsoleCommand('create.test', \System\Console\CreateTest::class);
+        $this->registerConsoleCommand('create.test', \System\Console\CreateTestClass::class);
 
         $this->registerConsoleCommand('winter.up', \System\Console\WinterUp::class);
         $this->registerConsoleCommand('winter.down', \System\Console\WinterDown::class);
@@ -333,7 +333,7 @@ class ServiceProvider extends ModuleServiceProvider
         $this->registerConsoleCommand('winter.install', \System\Console\WinterInstall::class);
         $this->registerConsoleCommand('winter.version', \System\Console\WinterVersion::class);
         $this->registerConsoleCommand('winter.manifest', \System\Console\WinterManifest::class);
-        $this->registerConsoleCommand('winter.test', \System\Console\WinterTest::class);
+        $this->registerConsoleCommand('winter.test', \System\Console\WinterTestRunner::class);
 
         $this->registerConsoleCommand('plugin.install', \System\Console\PluginInstall::class);
         $this->registerConsoleCommand('plugin.remove', \System\Console\PluginRemove::class);
