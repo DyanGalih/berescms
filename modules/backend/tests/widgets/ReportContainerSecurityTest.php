@@ -71,6 +71,32 @@ class PropertiesReportWidget extends ReportWidgetBase
 }
 
 /**
+ * Declares patterns the inspector accepts in JavaScript but PHP would misread without care: a `/` inside the
+ * pattern, a character count on multibyte text, and a boolean value.
+ */
+class PatternReportWidget extends ReportWidgetBase
+{
+    protected $defaultAlias = 'pattern';
+
+    public function defineProperties()
+    {
+        return [
+            'ratio' => ['title' => 'Ratio', 'type' => 'string', 'validationPattern' => '^\\d+/\\d+$', 'validationMessage' => 'Bad ratio'],
+            'short' => ['title' => 'Short', 'type' => 'string', 'validationPattern' => '^.{1,3}$', 'validationMessage' => 'Too long'],
+            'flag' => ['title' => 'Flag', 'type' => 'checkbox', 'validationPattern' => '^(true|false)$', 'validationMessage' => 'Bad flag'],
+            'path' => ['title' => 'Path', 'type' => 'string', 'validationPattern' => '^a\\\\/b$', 'validationMessage' => 'Bad path'],
+            // A title naming a translation group resolves to a list; the message must still be text.
+            'grouped' => ['title' => 'backend::lang.dashboard', 'type' => 'string', 'required' => true],
+        ];
+    }
+
+    public function render()
+    {
+        return 'pattern-widget-payload';
+    }
+}
+
+/**
  * Publishes one property of its own and exposes the two protected members this test reads.
  */
 class ExtraPropertyContainer extends \Backend\Widgets\ReportContainer
@@ -826,5 +852,99 @@ class ReportContainerSecurityTest extends PluginTestCase
 
         preg_match_all('/data-widget-order name="widgetSortOrders\[\]" value="([^"]*)"/', $markup, $matches);
         $this->assertSame(['1', '2', '3'], $matches[1]);
+    }
+
+    //
+    // Property values are checked against the widget's own declaration (BUG-08)
+    //
+
+    /** The title the three default widgets declare as required cannot be saved blank. */
+    public function testABlankRequiredTitleIsRefusedAndTheStoredTitleKept(): void
+    {
+        $this->actingAs($this->publisher);
+        $this->updateWidget('welcome', ['title' => 'My dashboard']);
+
+        $response = $this->updateWidget('welcome', ['title' => '   ']);
+
+        $this->assertNotEquals(200, $response->getStatusCode(), 'A blank required title must be refused');
+        $this->assertStringContainsString('The Widget Title is required.', $this->refusalMessage($response));
+        $this->assertSame('My dashboard', $this->storedWidgets()['welcome']['configuration']['title']);
+    }
+
+    /** A non-blank value must still match the pattern the property declares. */
+    public function testAValueThatDoesNotMatchItsPatternIsRefused(): void
+    {
+        $this->actingAs($this->publisher);
+        $this->updateWidget('systemStatus', ['ocWidgetWidth' => 6]);
+
+        $response = $this->updateWidget('systemStatus', ['ocWidgetWidth' => 'wide']);
+
+        $this->assertNotEquals(200, $response->getStatusCode(), 'A value outside its pattern must be refused');
+        $this->assertSame(6, $this->storedWidgets()['systemStatus']['configuration']['ocWidgetWidth']);
+    }
+
+    /** A list posted where the title is expected is refused, as the inspector would, and the stored title kept. */
+    public function testAListPostedAsTheTitleIsRefused(): void
+    {
+        $this->actingAs($this->publisher);
+        $this->updateWidget('welcome', ['title' => 'My dashboard']);
+
+        $response = $this->updateWidget('welcome', ['title' => ['x']]);
+
+        $this->assertNotEquals(200, $response->getStatusCode(), 'A list in place of the title must be refused');
+        $this->assertSame('My dashboard', $this->storedWidgets()['welcome']['configuration']['title']);
+    }
+
+    /** A new non-blank title is still saved. */
+    public function testANewTitleIsSaved(): void
+    {
+        $this->actingAs($this->publisher);
+
+        $response = $this->updateWidget('activeTheme', ['title' => 'Site theme']);
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertSame('Site theme', $this->storedWidgets()['activeTheme']['configuration']['title']);
+    }
+
+    /** The inspector refuses a blank title too, because each default widget declares it required. */
+    public function testTheDefaultWidgetsDeclareTheirTitleRequired(): void
+    {
+        foreach ([
+            \Backend\ReportWidgets\Welcome::class,
+            \System\ReportWidgets\Status::class,
+            \Cms\ReportWidgets\ActiveTheme::class,
+        ] as $class) {
+            $widget = new $class(new \Backend\Controllers\Index());
+
+            $this->assertTrue($widget->defineProperties()['title']['required'] ?? false, $class . ' must declare its title required');
+        }
+    }
+
+    /** Patterns are applied as the inspector applies them, and a bad match is a clean refusal, not a PHP error. */
+    public function testPatternsWithASlashAndMultibyteValuesAreCheckedSafely(): void
+    {
+        $controller = new \Backend\Controllers\Index();
+        $container = new ExtraPropertyContainer($controller);
+        $widget = new PatternReportWidget($controller);
+
+        // `path` is a literal backslash followed by a slash, so its `/` is escaped by the pattern's own `\\`.
+        $accepted = $container->filterProperties($widget, ['ratio' => '16/9', 'short' => 'äöü', 'flag' => true, 'path' => 'a\\/b']);
+        $this->assertSame(['ratio' => '16/9', 'short' => 'äöü', 'flag' => true, 'path' => 'a\\/b'], $accepted);
+
+        foreach ([
+            [['ratio' => '16:9'], 'Bad ratio'],
+            [['short' => 'äöüß'], 'Too long'],
+            [['short' => "\xC3"], 'Too long'],
+            [['path' => 'a/b'], 'Bad path'],
+            [['ratio' => ['16', '9']], 'Bad ratio'],
+            [['grouped' => ''], 'The grouped field is required.'],
+        ] as [$posted, $message]) {
+            try {
+                $container->filterProperties($widget, $posted);
+                $this->fail('Refused: ' . json_encode(array_keys($posted)));
+            } catch (\Winter\Storm\Exception\ApplicationException $e) {
+                $this->assertSame($message, $e->getMessage());
+            }
+        }
     }
 }

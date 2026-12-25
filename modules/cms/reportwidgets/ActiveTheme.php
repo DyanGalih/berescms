@@ -44,6 +44,7 @@ class ActiveTheme extends ReportWidgetBase
                 'default'           => 'cms::lang.dashboard.active_theme.widget_title_default',
                 'type'              => 'string',
                 'validationPattern' => '^.+$',
+                'required'          => true,
                 'validationMessage' => 'backend::lang.dashboard.widget_title_error',
             ]
         ];

@@ -49,6 +49,7 @@ class Status extends ReportWidgetBase
                 'default'           => 'backend::lang.dashboard.status.widget_title_default',
                 'type'              => 'string',
                 'validationPattern' => '^.+$',
+                'required'          => true,
                 'validationMessage' => 'backend::lang.dashboard.widget_title_error',
             ]
         ];
