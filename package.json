@@ -1,5 +1,6 @@
 {
     "devDependencies": {
+        "@playwright/test": "^1.66.1",
         "laravel-mix": "^6.0.41"
     },
     "workspaces": {
@@ -9,5 +10,8 @@
             "modules/system"
         ],
         "ignoredPackages": []
+    },
+    "scripts": {
+        "test:e2e": "playwright test -c tests/e2e/playwright.config.ts"
     }
 }
