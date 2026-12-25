@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { test, expect, type Browser, type Page } from '@playwright/test';
-import { button, confirmDialog, expectFlashSuccess, mailLogOffset, mailLogSince, signInFresh } from '../support/backend';
+import { test, expect, type Browser, type Page, type Request } from '@playwright/test';
+import { button, confirmDialog, expectFlashError, expectFlashSuccess, mailLogOffset, mailLogSince, signInFresh } from '../support/backend';
 import { srcRoot, uid } from '../support/env';
 import { freshUser, noRecords, openList, PASSWORD, rows, searchList, setLogSettings, sortBy, tick } from '../support/account-logs';
 
@@ -130,9 +130,17 @@ test.describe('Dashboard', () => {
     await titleInput.press('Control+a');
     await titleInput.press('Backspace');
     await expect(titleInput).toHaveValue('');
+    let updatePosted = false;
+    const watchUpdates = (r: Request) => {
+      if ((r.headers()['x-winter-request-handler'] ?? '').endsWith('::onUpdateWidget')) updatePosted = true;
+    };
+    p.on('request', watchUpdates);
     await inspector.locator('.popover-head .close').click();
-    await expect(inspector).toHaveCount(0);
-    // The widget declares "The Widget Title is required.", so the stored title must not become blank.
+    // The widget declares the title required, so the inspector refuses to close and nothing is saved.
+    await expectFlashError(p, 'The Widget Title is required.');
+    await expect(inspector).toHaveCount(1);
+    p.off('request', watchUpdates);
+    expect(updatePosted).toBe(false);
     await openDashboard(p);
     await expect(titles(p)).toHaveText(defaults);
   });
