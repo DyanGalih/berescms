@@ -135,6 +135,8 @@ class Settings extends Controller
                 $msg->subject(Lang::get('system::lang.settings.test_subject'));
             });
 
+            // The backend shows one message per type, so the save's "settings updated" would hide this confirmation.
+            Flash::forget('success');
             Flash::success(Lang::get('system::lang.mail_templates.test_success'));
         } catch (Exception $ex) {
             Flash::error($ex->getMessage());
