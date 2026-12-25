@@ -40,6 +40,18 @@ class MaintenanceSetting extends Model
     public $rules = [];
 
     /**
+     * Apply the current theme's maintenance page after the settings behaviour has
+     * loaded the stored values (it listens at priority 0), so the values returned
+     * by get() follow the theme.
+     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $this->bindEvent('model.afterFetch', [$this, 'applyThemeMap'], -1);
+    }
+
+    /**
      * Initialize the seed data for this model. This only executes when the
      * model is first created or reset to default.
      * @return void
@@ -78,7 +90,7 @@ class MaintenanceSetting extends Model
      * maintenance mode.
      * @return void
      */
-    public function afterFetch()
+    public function applyThemeMap()
     {
         if (
             ($theme = Theme::getEditTheme())
