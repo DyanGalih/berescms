@@ -1,5 +1,6 @@
 <?php namespace Cms\Console;
 
+use Cms\Classes\Theme;
 use InvalidArgumentException;
 use System\Classes\Asset\PackageManager;
 use Winter\Storm\Exception\SystemException;
@@ -19,6 +20,7 @@ class CreateTheme extends GeneratorCommand
         {theme : The name of the theme to create. <info>(eg: MyTheme)</info>}
         {scaffold? : The base theme scaffold to use <info>(eg: less, tailwind)</info>}
         {--f|force : Overwrite existing files with generated files.}
+        {--keep-name : Use the theme name exactly as given for the directory.}
         {--uninspiring : Disable inspirational quotes}
     ';
 
@@ -82,6 +84,10 @@ class CreateTheme extends GeneratorCommand
      */
     protected function getNameInput(): string
     {
+        if ($this->option('keep-name')) {
+            return parent::getNameInput();
+        }
+
         return str_slug(parent::getNameInput());
     }
 
@@ -90,6 +96,13 @@ class CreateTheme extends GeneratorCommand
      */
     protected function prepareVars(): array
     {
+        if ($this->option('keep-name') && !Theme::isValidDirName($this->getNameInput())) {
+            throw new InvalidArgumentException(sprintf(
+                '"%s" is not a valid theme directory name (use only letters, digits, "_" and "-").',
+                $this->getNameInput()
+            ));
+        }
+
         $this->scaffold = $this->argument('scaffold') ?? 'tailwind';
 
         $validOptions = $this->suggestScaffoldValues();
