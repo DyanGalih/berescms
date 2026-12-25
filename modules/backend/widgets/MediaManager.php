@@ -96,6 +96,34 @@ class MediaManager extends WidgetBase
     }
 
     /**
+     * Determines whether moving or renaming $sourcePath to $targetPath would land on an
+     * existing file or folder. Both paths must already be normalised with
+     * MediaLibrary::validatePath().
+     */
+    protected function targetExists(string $targetPath, string $sourcePath): bool
+    {
+        $library = MediaLibrary::instance();
+
+        if (Str::lower($targetPath) !== Str::lower($sourcePath)) {
+            return $library->exists($targetPath) || $library->folderExists($targetPath);
+        }
+
+        // Only the letter case changes. On a case-insensitive disk exists() would find the
+        // source itself, so look for an item with exactly the new name instead.
+        $disk = $library->getStorageDisk();
+        $parentPath = $library->getMediaPath(dirname($targetPath));
+        $name = basename($targetPath);
+
+        foreach (array_merge($disk->files($parentPath), $disk->directories($parentPath)) as $item) {
+            if (basename($item) === $name) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Renders the widget.
      */
     public function render(): string
@@ -396,6 +424,15 @@ class MediaManager extends WidgetBase
         $newPath = dirname($originalPath) . '/' . $newName;
         $type = Input::get('type');
 
+        $targetPath = MediaLibrary::validatePath($newPath);
+        if ($targetPath === $originalPath) {
+            return;
+        }
+
+        if ($this->targetExists($targetPath, $originalPath)) {
+            throw new ApplicationException(Lang::get('backend::lang.media.folder_or_file_exist'));
+        }
+
         if ($type == MediaLibraryItem::TYPE_FILE) {
             /*
              * Validate extension
@@ -407,7 +444,7 @@ class MediaManager extends WidgetBase
             /*
              * Move single file
              */
-            MediaLibrary::instance()->moveFile($originalPath, $newPath);
+            MediaLibrary::instance()->moveFile($originalPath, $targetPath);
 
             /**
              * @event media.file.rename
@@ -431,7 +468,7 @@ class MediaManager extends WidgetBase
             /*
              * Move single folder
              */
-            MediaLibrary::instance()->moveFolder($originalPath, $newPath);
+            MediaLibrary::instance()->moveFolder($originalPath, $targetPath);
 
             /**
              * @event media.folder.rename
@@ -585,13 +622,49 @@ class MediaManager extends WidgetBase
             throw new ApplicationException('Invalid input data');
         }
 
+        /*
+         * Check every target before moving anything, so a refused move changes nothing.
+         * Items already in the destination are skipped; the rest must not collide with
+         * an existing item or with each other.
+         */
+        $conflicts = [];
+        $targetNames = [];
+        $pending = ['files' => [], 'folders' => []];
+        foreach (['files' => $files, 'folders' => $folders] as $kind => $paths) {
+            foreach ($paths as $path) {
+                $sourcePath = MediaLibrary::validatePath($path);
+                $targetPath = MediaLibrary::validatePath($dest . '/' . basename($sourcePath));
+                if ($targetPath === $sourcePath) {
+                    continue;
+                }
+
+                $name = basename($sourcePath);
+                if (isset($targetNames[Str::lower($name)]) || $this->targetExists($targetPath, $sourcePath)) {
+                    $conflicts[] = $name;
+                }
+
+                $targetNames[Str::lower($name)] = true;
+                // Move exactly the paths that were checked; keep the submitted path for events
+                $pending[$kind][] = [$path, $sourcePath, $targetPath];
+            }
+        }
+
+        if ($conflicts) {
+            throw new ApplicationException(
+                Lang::get('backend::lang.media.folder_or_file_exist') . ' ' . implode(', ', array_unique($conflicts))
+            );
+        }
+
+        $files = $pending['files'];
+        $folders = $pending['folders'];
+
         $library = MediaLibrary::instance();
 
-        foreach ($files as $path) {
+        foreach ($files as [$path, $sourcePath, $targetPath]) {
             /*
              * Move a single file
              */
-            $library->moveFile($path, $dest . '/' . basename($path));
+            $library->moveFile($sourcePath, $targetPath);
 
             /**
              * @event media.file.move
@@ -613,11 +686,11 @@ class MediaManager extends WidgetBase
             $this->fireSystemEvent('media.file.move', [$path, $dest]);
         }
 
-        foreach ($folders as $path) {
+        foreach ($folders as [$path, $sourcePath, $targetPath]) {
             /*
              * Move a single folder
              */
-            $library->moveFolder($path, $dest . '/' . basename($path));
+            $library->moveFolder($sourcePath, $targetPath);
 
             /**
              * @event media.folder.move

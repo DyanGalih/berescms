@@ -3,7 +3,6 @@
 use File;
 use Lang;
 use Config;
-use Request;
 use ApplicationException;
 use ValidationException;
 use Cms\Helpers\File as FileHelper;
@@ -209,7 +208,8 @@ class Asset extends Extendable
 
     public function delete()
     {
-        $fileName = Request::input('fileName');
+        // Delete the file this object was loaded from, never a name submitted with the request
+        $fileName = $this->originalFileName ?: $this->fileName;
         $fullPath = $this->getFilePath($fileName);
 
         $this->validateFileName($fileName);
