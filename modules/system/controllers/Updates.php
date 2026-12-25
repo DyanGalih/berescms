@@ -137,6 +137,10 @@ class Updates extends Controller
              */
             $manager = PluginManager::instance();
             $plugin = $manager->findByIdentifier($code);
+            if (!$plugin) {
+                throw new ApplicationException(Lang::get('system::lang.updates.plugin_not_found'));
+            }
+
             $code = $manager->getIdentifier($plugin);
             $path = $manager->getPluginPath($plugin);
 
