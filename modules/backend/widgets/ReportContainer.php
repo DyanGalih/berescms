@@ -408,11 +408,86 @@ class ReportContainer extends WidgetBase
 
         $properties = Arr::only($properties, array_column($published ?: [], 'property'));
 
+        // Checked before the width cast below, which would turn any posted text into digits.
+        $this->validateWidgetProperties($published ?: [], $properties);
+
         if (isset($properties['ocWidgetWidth'])) {
             $properties['ocWidgetWidth'] = (int) $properties['ocWidgetWidth'];
         }
 
         return $properties;
+    }
+
+    /**
+     * Refuses posted values that break a property's legacy inspector rules, `required` and
+     * `validationPattern`, applied as the inspector applies them so a payload it accepts is accepted here.
+     *
+     * @param array $published The published property configuration, as decoded from getWidgetPropertyConfig().
+     * @param array $properties The posted values, keyed by property.
+     * @throws ApplicationException
+     */
+    protected function validateWidgetProperties(array $published, array $properties): void
+    {
+        foreach ($published as $rule) {
+            $name = $rule['property'] ?? null;
+            if ($name === null || !array_key_exists($name, $properties)) {
+                continue;
+            }
+
+            $value = $properties[$name];
+
+            if (!empty($rule['required']) && $this->isBlankWidgetValue($value)) {
+                throw new ApplicationException($this->widgetPropertyMessage($rule, $name));
+            }
+
+            if (!isset($rule['validationPattern']) || $value === null) {
+                continue;
+            }
+
+            // The inspector's pattern check only takes text, so a list or object posted instead is refused.
+            if (!is_scalar($value)) {
+                throw new ApplicationException($this->widgetPropertyMessage($rule, $name));
+            }
+
+            $string = trim(is_bool($value) ? ($value ? 'true' : 'false') : (string) $value);
+            if ($string === '') {
+                continue;
+            }
+
+            // Escape each `/` that is not already escaped (one preceded by an even number of backslashes).
+            $pattern = '/' . preg_replace('~(?<!\\\\)((?:\\\\\\\\)*)/~', '$1\\/', $rule['validationPattern']) . '/u';
+            if (@preg_match($pattern, $string) !== 1) {
+                throw new ApplicationException($this->widgetPropertyMessage($rule, $name));
+            }
+        }
+    }
+
+    /**
+     * The property's own message, or the generic required message naming it. Only text is used, since a widget
+     * may name a translation group as its title or message.
+     */
+    protected function widgetPropertyMessage(array $rule, string $name): string
+    {
+        if (is_string($rule['validationMessage'] ?? null)) {
+            return $rule['validationMessage'];
+        }
+
+        $title = is_string($rule['title'] ?? null) ? $rule['title'] : $name;
+
+        return Lang::get('validation.required', ['attribute' => $title]);
+    }
+
+    protected function isBlankWidgetValue($value): bool
+    {
+        if ($value === null || $value === false) {
+            return true;
+        }
+
+        if (is_array($value)) {
+            return $value === [];
+        }
+
+        return is_scalar($value) && trim((string) $value) === '';
     }
 
     protected function findWidgetByAlias($alias)

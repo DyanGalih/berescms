@@ -27,6 +27,7 @@ class {{studly_name}} extends ReportWidgetBase
                 'default'           => '{{title_name}} Report Widget',
                 'type'              => 'string',
                 'validationPattern' => '^.+$',
+                'required'          => true,
                 'validationMessage' => 'backend::lang.dashboard.widget_title_error',
             ],
         ];
