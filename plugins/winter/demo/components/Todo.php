@@ -33,6 +33,9 @@ class Todo extends ComponentBase
     {
         $items = post('items', []);
 
+        // The list is re-rendered after every request, so it needs the posted items even when the add is refused.
+        $this->page['items'] = $items;
+
         if (count($items) >= $this->property('max')) {
             throw new ApplicationException(sprintf('Sorry only %s items are allowed.', $this->property('max')));
         }
