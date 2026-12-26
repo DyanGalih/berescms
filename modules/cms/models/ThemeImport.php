@@ -1,6 +1,7 @@
 <?php namespace Cms\Models;
 
 use File;
+use Lang;
 use Model;
 use ApplicationException;
 use Winter\Storm\Filesystem\Zip;
@@ -115,7 +116,9 @@ class ThemeImport extends Model
                 throw new ApplicationException('Unable to create directory '.$tempPath);
             }
 
-            Zip::extract($zipPath, $tempPath);
+            if (!Zip::extract($zipPath, $tempPath)) {
+                throw new ApplicationException(Lang::get('cms::lang.theme.import_invalid_archive'));
+            }
 
             if (File::isDirectory($tempPath.'/meta')) {
                 $this->copyDirectory($tempPath.'/meta', $themePath.'/meta');

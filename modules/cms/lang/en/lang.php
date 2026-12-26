@@ -68,6 +68,7 @@ return [
         'import_button' => 'Import',
         'import_title' => 'Import theme',
         'import_theme_success' => 'Theme imported!',
+        'import_invalid_archive' => 'The uploaded file is not a valid theme archive (.zip).',
         'import_uploaded_file' => 'Theme archive file',
         'import_overwrite_label' => 'Overwrite existing files',
         'import_overwrite_comment' => 'Untick this box to only import new files',
