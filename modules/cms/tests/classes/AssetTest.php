@@ -5,6 +5,8 @@ namespace Cms\Tests\Classes;
 use System\Tests\Bootstrap\TestCase;
 use Cms\Classes\Asset;
 use Cms\Classes\Theme;
+use File;
+use Request;
 
 class AssetTest extends TestCase
 {
@@ -117,5 +119,50 @@ class AssetTest extends TestCase
         $this->assertFalse(
             $assetClass->getFilePath('../../../../../config/database.php')
         );
+    }
+
+    public function testDeleteRemovesLoadedAsset()
+    {
+        [$theme, $a, $b] = $this->makeDeleteFixtures();
+
+        try {
+            Asset::load($theme, 'css/delete-a.css')->delete();
+
+            $this->assertFileDoesNotExist($a);
+            $this->assertFileExists($b);
+        } finally {
+            File::delete([$a, $b]);
+        }
+    }
+
+    public function testDeleteIgnoresUnsavedFileName()
+    {
+        [$theme, $a, $b] = $this->makeDeleteFixtures();
+
+        try {
+            // The editor posts the File Name field as typed, even when it was not saved
+            Request::merge(['fileName' => 'css/delete-b.css']);
+
+            Asset::load($theme, 'css/delete-a.css')->delete();
+
+            $this->assertFileDoesNotExist($a);
+            $this->assertFileExists($b);
+            $this->assertSame('b', File::get($b));
+        } finally {
+            Request::offsetUnset('fileName');
+            File::delete([$a, $b]);
+        }
+    }
+
+    protected function makeDeleteFixtures(): array
+    {
+        $theme = Theme::load('test');
+        $dir = $theme->getPath() . '/assets/css';
+        $a = $dir . '/delete-a.css';
+        $b = $dir . '/delete-b.css';
+        File::put($a, 'a');
+        File::put($b, 'b');
+
+        return [$theme, $a, $b];
     }
 }
