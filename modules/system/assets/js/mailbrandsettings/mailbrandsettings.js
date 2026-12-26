@@ -1,10 +1,19 @@
 var previewIframe
 
-$(document).on('change', '.field-colorpicker', function() {
+/*
+ * The colour picker dispatches its own `change` on the widget root after it has stored the colour, and that event does
+ * not bubble, so it is caught in the capture phase. The text box inside the widget fires its own `change` before the
+ * colour is stored; acting on that would preview the previous colour, so only the widget's event is used.
+ */
+document.addEventListener('change', function(event) {
+    if (!event.target.matches || !event.target.matches('.field-colorpicker')) {
+        return
+    }
+
     $('#brandSettingsForm').request('onUpdateSampleMessage').done(function(data) {
         updatePreviewContent(data.previewHtml)
     })
-})
+}, true)
 
 function updatePreviewContent(content) {
     'srcdoc' in previewIframe
