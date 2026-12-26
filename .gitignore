@@ -36,3 +36,8 @@ node_modules
 
 # Ignore generated public directory from `winter:mirror public`
 public
+
+# Playwright functional suite (disposable run data and evidence)
+/storage/e2e/
+/tests/e2e/.artifacts/
+/test-results/
