@@ -9,5 +9,8 @@
             "modules/system"
         ],
         "ignoredPackages": []
+    },
+    "overrides": {
+        "webpack": "~5.105.4"
     }
 }

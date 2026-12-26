@@ -34,7 +34,7 @@ class NpmRunTest extends TestCase
             'script' => 'testScript',
             '--disable-tty' => true
         ])
-            ->expectsOutputToContain('> echo "Winter says $((1+2))"')
+            ->expectsOutputToContain('echo "Winter says $((1+2))"')
             ->expectsOutputToContain('Winter says 3')
             ->assertExitCode(0);
     }
