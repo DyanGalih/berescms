@@ -471,9 +471,10 @@
         $('span.alias', element).text(values['oc.alias'])
     }
 
-    CmsPage.prototype.onInspectorHiding = function(ev, values) {
+    CmsPage.prototype.onInspectorHiding = function(ev, data) {
+        // The inspector fires this before it applies the edited values, so check the alias being applied.
         var element = ev.target,
-            values = JSON.parse($('[data-inspector-values]', element).val()),
+            values = data && data.values ? data.values : JSON.parse($('[data-inspector-values]', element).val()),
             alias = values['oc.alias'],
             $componentList = $('#cms-master-tabs > div.tab-content > .tab-pane.active .control-componentlist .layout'),
             $cell = $(ev.target).parent()
