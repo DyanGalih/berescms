@@ -1626,10 +1626,12 @@ class Lists extends WidgetBase
         }
 
         /*
-         * Apply default value.
+         * Apply default value. A default of 0 must still be shown, so only a missing, blank or
+         * non-scalar default is skipped.
          */
-        if (($value === '' || is_null($value)) && !empty($column->defaults)) {
-            $value = Lang::get($column->defaults);
+        $default = $column->defaults;
+        if (($value === '' || is_null($value)) && is_scalar($default) && $default !== '' && $default !== false) {
+            $value = Lang::get((string) $default);
         }
 
         /**
