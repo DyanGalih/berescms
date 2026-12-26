@@ -171,7 +171,8 @@ class Themes extends Controller
                 try {
                     Artisan::call('create:theme', [
                         'theme' => $newDirName,
-                        'scaffold' => $data['scaffold']
+                        'scaffold' => $data['scaffold'],
+                        '--keep-name' => true,
                     ]);
                 } catch (\Exception $ex) {
                     throw new ApplicationException($ex->getMessage());
