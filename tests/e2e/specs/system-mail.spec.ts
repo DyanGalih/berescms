@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { uid } from '../support/env';
 import { button, confirmDialog, expectFlashError, expectFlashSuccess, mailLogOffset } from '../support/backend';
-import { codeValue, containing, deleteRecord, openTab, resetToDefault, sentMail, setColor, typeCode } from '../support/system';
+import { codeValue, containing, deleteRecord, field, openTab, resetToDefault, sentMail, setColor, typeCode } from '../support/system';
 
 const lists = { templates: 'mailtemplates', layouts: 'maillayouts', partials: 'mailpartials' } as const;
 type ListName = keyof typeof lists;
@@ -457,6 +457,33 @@ test.describe('Mail brand', () => {
     const offset = await testSend(page);
     await expect.poll(() => sentMail(offset)).toContain(t.html);
     expect(sentMail(offset).toLowerCase()).toContain('#123456');
+  });
+
+  test('MBR-05 picking a colour in the palette updates the preview with that colour', async ({ page }) => {
+    await page.goto(url);
+    const input = field(page, 'body_bg').locator('.colorpicker-container input');
+    await input.click();
+    const palette = field(page, 'body_bg').locator('.pcr-palette');
+    await expect(palette).toBeVisible();
+    const box = await palette.boundingBox();
+    if (!box) throw new Error('The colour palette has no size');
+    // Mouse presses inside the picker keep the focus in the text box, so Tab is what closes the picker.
+    await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.8);
+    await input.press('Tab');
+    const picked = (await stored(page, 'body_bg').inputValue()).toLowerCase();
+    expect(picked).not.toBe('#f5f8fa');
+    await expect(preview(page)).toHaveAttribute('srcdoc', new RegExp(picked, 'i'));
+  });
+
+  test('MBR-06 a typed colour confirmed with Enter updates the preview', async ({ page }) => {
+    await page.goto(url);
+    const input = field(page, 'body_bg').locator('.colorpicker-container input');
+    await input.click();
+    await input.press('Control+A');
+    await input.pressSequentially('#2a6f97');
+    await input.press('Enter');
+    await expect(stored(page, 'body_bg')).toHaveValue(/#2a6f97/i);
+    await expect(preview(page)).toHaveAttribute('srcdoc', /#2a6f97/i);
   });
 
   test('MBR-04 reset to default restores the default colours', async ({ page }) => {
