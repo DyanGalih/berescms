@@ -92,6 +92,18 @@ test.describe('Public demo site', () => {
     await expect(page.locator('#result li')).toHaveCount(0);
   });
 
+  test('PUB-15 plugin todo component keeps the listed items when an empty item is refused', async ({ page }) => {
+    await page.goto('/demo/plugins');
+    const items = page.locator('#result li');
+    const first = uid('todo');
+    await addTodo(page, first);
+    await expect(items).toHaveCount(1);
+    await addTodo(page, '');
+    await expect(page.locator('body')).toContainText('You must specify an item to add to the To Do List.');
+    await expect(items).toHaveCount(1);
+    await expect(items).toContainText(first);
+  });
+
   test('PUB-10 plugin todo component allows three items and refuses a fourth', async ({ page }) => {
     await page.goto('/demo/plugins');
     const items = page.locator('#result li');
