@@ -350,10 +350,15 @@ class Themes extends Controller
             $name = post('theme');
         }
 
-        if (!$name || (!$theme = CmsTheme::load($name))) {
-            throw new ApplicationException(Lang::get('cms::lang.theme.not_found_name', ['name' => $name]));
+        // Theme::load() returns an object for any valid name, so the folder is checked first. The name is checked
+        // before that, because exists() loads the theme and an invalid name throws there.
+        if (!is_string($name) || $name === '' || !CmsTheme::isValidDirName($name) || !CmsTheme::exists($name)) {
+            // A name posted as a list cannot be put in the message.
+            throw new ApplicationException(Lang::get('cms::lang.theme.not_found_name', [
+                'name' => is_string($name) ? $name : '',
+            ]));
         }
 
-        return $theme;
+        return CmsTheme::load($name);
     }
 }
