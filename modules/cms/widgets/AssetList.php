@@ -334,6 +334,17 @@ class AssetList extends WidgetBase
             throw new ApplicationException(Lang::get('cms::lang.asset.selected_files_not_found'));
         }
 
+        /*
+         * Check every selected item before moving anything, so a refused move changes
+         * nothing. Items already in the destination are skipped; the rest must not land
+         * on an existing file or folder, or share a name with another selected item.
+         */
+        $safeDir = $this->getAssetsPath();
+        $destinationRealPath = realpath($destinationFullPath);
+        $pending = [];
+        $conflicts = [];
+        $selectedNames = [];
+
         foreach ($list as $path) {
             if (!$this->validatePath($path)) {
                 throw new ApplicationException(Lang::get('cms::lang.asset.invalid_path'));
@@ -341,10 +352,9 @@ class AssetList extends WidgetBase
 
             $basename = basename($path);
             $originalFullPath = $this->getFullPath($path);
-            $newFullPath = realpath(rtrim($destinationFullPath, '/')) . '/' . $basename;
-            $safeDir = $this->getAssetsPath();
+            $newFullPath = rtrim($destinationRealPath, '/') . '/' . $basename;
 
-            if ($originalFullPath == $newFullPath) {
+            if (realpath(dirname($originalFullPath)) === $destinationRealPath) {
                 continue;
             }
 
@@ -355,6 +365,21 @@ class AssetList extends WidgetBase
                 ));
             }
 
+            if (file_exists($newFullPath) || isset($selectedNames[strtolower($basename)])) {
+                $conflicts[] = $basename;
+            }
+
+            $selectedNames[strtolower($basename)] = true;
+            $pending[] = [$basename, $originalFullPath, $newFullPath];
+        }
+
+        if ($conflicts) {
+            throw new ApplicationException(
+                Lang::get('cms::lang.asset.already_exists') . ': ' . implode(', ', array_unique($conflicts))
+            );
+        }
+
+        foreach ($pending as [$basename, $originalFullPath, $newFullPath]) {
             if (is_file($originalFullPath)) {
                 if (!@File::move($originalFullPath, $newFullPath)) {
                     throw new ApplicationException(Lang::get(
